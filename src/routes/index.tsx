@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { getActivePlaylist } from "@/lib/choir.functions";
+import SheetPdf from "@/components/SheetPdf";
 
 const activeQuery = queryOptions({ queryKey: ["active-playlist"], queryFn: () => getActivePlaylist() });
 
@@ -42,7 +43,15 @@ function Index() {
                     <span className="mr-2 text-muted-foreground">{idx + 1}.</span>
                     {item.title}
                   </span>
-                  <span className="flex shrink-0 gap-2">
+                  <span className="flex shrink-0 items-center gap-2">
+                    {item.sheet && (
+                      <SheetPdf
+                        url={item.sheet}
+                        title={item.title}
+                        label="Sheet"
+                        className="grid h-10 place-items-center rounded-full border border-border px-3 text-xs font-medium text-muted-foreground transition hover:bg-accent"
+                      />
+                    )}
                     {item.voices.map((n) => (
                       <Link
                         key={n}

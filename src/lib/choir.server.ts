@@ -1,21 +1,14 @@
 import { useSession } from "@tanstack/react-start/server";
 import { XMLBuilder, XMLParser } from "fast-xml-parser";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { BRANCH, REPO, buildHymn, rawUrl, type Hymn } from "./hymn-files";
 
-export const REPO = "EEAAtech/CNY26";
-export const BRANCH = "main";
+export { BRANCH, REPO, buildHymn, rawUrl, type Hymn };
+
 const PLAYLIST_FILE = "playlists.xml";
 
 export type PlaylistItem = { folder: string; title: string };
 export type Playlist = { name: string; date: string; visible: boolean; items: PlaylistItem[] };
-export type Hymn = {
-  folder: string;
-  voices: { n: number; m4a: string; mp3?: string }[];
-  xml?: string;
-};
-
-export const rawUrl = (path: string) =>
-  `https://raw.githubusercontent.com/${REPO}/${BRANCH}/${path.split("/").map(encodeURIComponent).join("/")}`;
 
 // ---------- config store ----------
 async function getConfig(key: string): Promise<string | null> {
@@ -96,28 +89,6 @@ export async function listHymns(): Promise<Hymn[]> {
     }
   }
   return folders.sort((a, b) => a.localeCompare(b)).map((folder) => buildHymn(folder, files.get(folder) ?? []));
-}
-
-export function buildHymn(folder: string, names: string[]): Hymn {
-  const lower = new Set(names.map((n) => n.toLowerCase()));
-  const find = (n: string) => names.find((x) => x.toLowerCase() === n.toLowerCase());
-  const fl = folder.toLowerCase();
-  const voices: Hymn["voices"] = [];
-  for (const name of names) {
-    const low = name.toLowerCase();
-    if (!low.startsWith(fl) || !low.endsWith(".m4a")) continue;
-    const num = low.slice(fl.length, -4);
-    if (!/^\d+$/.test(num)) continue;
-    const n = Number(num);
-    const mp3 = find(`${folder}${num}.mp3`) ?? find(`${folder}V${num}.mp3`);
-    voices.push({ n, m4a: rawUrl(`${folder}/${name}`), ...(mp3 && lower.has(mp3.toLowerCase()) ? { mp3: rawUrl(`${folder}/${mp3}`) } : {}) });
-  }
-  voices.sort((a, b) => a.n - b.n);
-  const xml =
-    find(`${folder}.musicxml`) ??
-    find(`${folder}.xml`) ??
-    names.find((x) => /\.(musicxml|xml)$/i.test(x));
-  return { folder, voices, ...(xml ? { xml: rawUrl(`${folder}/${xml}`) } : {}) };
 }
 
 const parser = new XMLParser({

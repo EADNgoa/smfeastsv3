@@ -14,7 +14,12 @@ export const getActivePlaylist = createServerFn({ method: "GET" }).handler(async
     date: active.date,
     items: active.items.map((i) => {
       const h = hymns.find((x) => x.folder === i.folder);
-      return { folder: i.folder, title: i.title || i.folder, voices: (h?.voices ?? []).map((v) => v.n) };
+      return {
+        folder: i.folder,
+        title: i.title || i.folder,
+        voices: (h?.voices ?? []).map((v) => v.n),
+        sheet: h?.sheet,
+      };
     }),
   };
 });

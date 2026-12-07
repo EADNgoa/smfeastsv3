@@ -5,6 +5,7 @@ import { lazy, Suspense, useRef, useState } from "react";
 import { ArrowLeft, Maximize, Pause, Play } from "lucide-react";
 import { ClientOnly } from "@tanstack/react-router";
 import { getHymn } from "@/lib/choir.functions";
+import SheetPdf from "@/components/SheetPdf";
 
 const ScoreView = lazy(() => import("@/components/ScoreView"));
 
@@ -105,6 +106,9 @@ function Sing() {
           <h1 className="truncate font-display text-xl text-foreground">{data.title}</h1>
           <p className="text-xs text-muted-foreground">Voice {voice} · swipe to scroll</p>
         </div>
+        {data.sheet && (
+          <SheetPdf url={data.sheet} title={data.title} className="shrink-0 p-2 text-muted-foreground" />
+        )}
         <button type="button" onClick={goLandscape} aria-label="Full screen landscape" className="p-2 text-muted-foreground">
           <Maximize className="h-5 w-5" />
         </button>

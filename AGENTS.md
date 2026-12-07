@@ -34,3 +34,5 @@ use the editor.
 - Admin auth is an encrypted cookie session (SESSION_SECRET), no Supabase Auth; why: single director, members never log in.
 - Playlists persist as `playlists.xml` in EEAAtech/CNY26 via the GitHub contents API; why: user wants data in the repo.
 - Voice N = the Nth `<part>` in the folder's MusicXML; ScoreView strips other parts and renders with OSMD single horizontal staffline.
+- File-name rules that decide which file in a hymn folder is a voice track, the MusicXML or the sheet PDF live in `src/lib/hymn-files.ts`, which must stay free of server/auth imports so they can be unit tested; `choir.server.ts` re-exports them.
+- PDFs from the repo are shown by fetching them to a Blob and rendering with pdf.js, never in an iframe: raw.githubusercontent.com sends `X-Frame-Options: deny`.
