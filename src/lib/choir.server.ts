@@ -123,9 +123,10 @@ export function buildHymn(folder: string, names: string[]): Hymn {
 const parser = new XMLParser({
   ignoreAttributes: false,
   attributeNamePrefix: "@_",
+  allowBooleanAttributes: true,
   isArray: (n) => n === "playlist" || n === "item",
 });
-const builder = new XMLBuilder({ ignoreAttributes: false, attributeNamePrefix: "@_", format: true, suppressEmptyNode: true });
+const builder = new XMLBuilder({ ignoreAttributes: false, attributeNamePrefix: "@_", format: true, suppressEmptyNode: true, suppressBooleanAttributes: false });
 
 export async function readPlaylists(): Promise<{ playlists: Playlist[]; sha?: string }> {
   const res = await gh(`repos/${REPO}/contents/${PLAYLIST_FILE}?ref=${BRANCH}`);
@@ -134,11 +135,11 @@ export async function readPlaylists(): Promise<{ playlists: Playlist[]; sha?: st
   const j = (await res.json()) as { content: string; sha: string };
   const bytes = Uint8Array.from(atob(j.content.replace(/\n/g, "")), (c) => c.charCodeAt(0));
   const doc = parser.parse(new TextDecoder().decode(bytes)) as {
-    playlists?: { playlist?: { "@_name"?: string; "@_visible"?: string; item?: { "@_folder"?: string; "@_title"?: string }[] }[] };
+    playlists?: { playlist?: { "@_name"?: string; "@_visible"?: string | boolean; item?: { "@_folder"?: string; "@_title"?: string }[] }[] };
   };
   const playlists = (doc.playlists?.playlist ?? []).map((p) => ({
     name: String(p["@_name"] ?? ""),
-    visible: p["@_visible"] === "true",
+    visible: String(p["@_visible"]) === "true",
     items: (p.item ?? []).map((i) => ({ folder: String(i["@_folder"] ?? ""), title: String(i["@_title"] ?? "") })),
   }));
   return { playlists, sha: j.sha };
