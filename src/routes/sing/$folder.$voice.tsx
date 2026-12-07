@@ -39,13 +39,18 @@ export const Route = createFileRoute("/sing/$folder/$voice")({
   ),
 });
 
+const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
 function PlayButton({ src, tone, label }: { src: string; tone: "green" | "blue"; label: string }) {
   const ref = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
+  const [time, setTime] = useState(0);
+  const [dur, setDur] = useState(0);
   const cls = tone === "green" ? "bg-play-green text-play-foreground" : "bg-play-blue text-play-foreground";
   return (
     <>
-      <audio ref={ref} src={src} preload="none" onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)} onEnded={() => setPlaying(false)} />
+      <audio ref={ref} src={src} preload="none" onPause={() => setPlaying(false)} onPlay={() => setPlaying(true)} onEnded={() => setPlaying(false)}
+        onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)} onLoadedMetadata={(e) => setDur(e.currentTarget.duration)} onDurationChange={(e) => setDur(e.currentTarget.duration)} />
       <button
         type="button"
         aria-label={label}
@@ -61,6 +66,15 @@ function PlayButton({ src, tone, label }: { src: string; tone: "green" | "blue";
       >
         {playing ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5 translate-x-px" />}
       </button>
+      {playing && dur > 0 && Number.isFinite(dur) && (
+        <span className="flex min-w-0 flex-1 items-center gap-2 text-xs tabular-nums text-muted-foreground">
+          <span>{fmt(time)}</span>
+          <input type="range" min={0} max={dur} step={0.1} value={time} aria-label={`${label} position`}
+            className={`min-w-16 flex-1 ${tone === "green" ? "accent-play-green" : "accent-play-blue"}`}
+            onChange={(e) => { const a = ref.current; if (a) { a.currentTime = Number(e.target.value); setTime(a.currentTime); } }} />
+          <span>{fmt(dur)}</span>
+        </span>
+      )}
     </>
   );
 }

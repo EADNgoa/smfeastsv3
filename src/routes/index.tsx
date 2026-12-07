@@ -34,7 +34,7 @@ function Index() {
         <h1 className="mt-2 font-display text-5xl text-foreground">{data ? "This week's hymns" : "No list yet"}</h1>
         {data ? (
           <>
-            <p className="mt-1 text-sm text-muted-foreground">List {data.name} · tap your voice number</p>
+            <p className="mt-1 text-sm text-muted-foreground">{data.name}{data.date ? ` · ${new Date(`${data.date}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}` : ""} · tap your voice number</p>
             <ol className="mt-8 divide-y divide-border rounded-xl border border-border bg-card">
               {data.items.map((item, idx) => (
                 <li key={`${item.folder}-${idx}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-4">
@@ -62,7 +62,7 @@ function Index() {
         ) : (
           <p className="mt-4 text-muted-foreground">The director hasn't shared a list yet. Check back soon.</p>
         )}
-        <Link to="/admin" className="mt-12 inline-block text-xs text-muted-foreground underline">Director login</Link>
+        <Link to="/admin" className="mt-12 inline-block text-xs text-muted-foreground underline">Login</Link>
       </div>
     </main>
   );

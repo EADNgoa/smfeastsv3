@@ -11,7 +11,7 @@ import {
 } from "@/lib/choir.functions";
 
 type Item = { folder: string; title: string };
-type Playlist = { name: string; visible: boolean; items: Item[] };
+type Playlist = { name: string; date: string; visible: boolean; items: Item[] };
 
 const stateQuery = queryOptions({ queryKey: ["admin-state"], queryFn: () => getAdminState() });
 
@@ -33,10 +33,10 @@ export const Route = createFileRoute("/admin")({
   notFoundComponent: () => <p className="p-8">Not found</p>,
 });
 
-const stamp = () => {
+const today = () => {
   const d = new Date();
   const p = (n: number) => String(n).padStart(2, "0");
-  return `${p(d.getDate())}-${p(d.getMonth() + 1)}-${String(d.getFullYear()).slice(2)}-${p(d.getHours())}${p(d.getMinutes())}`;
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 };
 
 function Shell({ children }: { children: React.ReactNode }) {
@@ -88,7 +88,7 @@ function Login() {
   });
   return (
     <form className="mt-6 space-y-4 rounded-xl border border-border bg-card p-6" onSubmit={(e) => { e.preventDefault(); m.mutate({ data: { password } }); }}>
-      <h1 className="font-display text-3xl">Director login</h1>
+      <h1 className="font-display text-3xl">Login</h1>
       <Input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} aria-label="Password" />
       <Button type="submit" disabled={m.isPending}>Log in</Button>
     </form>
@@ -152,10 +152,10 @@ function Dashboard() {
       {error && <p className="text-destructive">{error.message}</p>}
 
       <div className="flex flex-wrap gap-2">
-        <Button onClick={() => { update((l) => [{ name: stamp(), visible: false, items: [] }, ...l]); setOpen(0); }}>
+        <Button onClick={() => { update((l) => [{ name: "New list", date: today(), visible: false, items: [] }, ...l]); setOpen(0); }}>
           <Plus className="h-4 w-4" />New list
         </Button>
-        <Button variant="secondary" disabled={!dirty || save.isPending} onClick={() => save.mutate({ data: { playlists: lists, message: "Update choir playlists" } })}>
+        <Button variant="secondary" disabled={!dirty || save.isPending} onClick={() => save.mutate({ data: { playlists: lists.map((x) => ({ ...x, name: x.name.trim() || "Untitled" })), message: "Update choir playlists" } })}>
           <Save className="h-4 w-4" />{save.isPending ? "Saving…" : dirty ? "Save changes" : "Saved"}
         </Button>
       </div>
@@ -166,6 +166,7 @@ function Dashboard() {
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 p-3">
               <button type="button" className="min-w-0 text-left" onClick={() => setOpen(open === pi ? null : pi)}>
                 <span className="font-display text-xl">{p.name}</span>
+                {p.date && <span className="ml-2 text-xs text-muted-foreground">{p.date}</span>}
                 <span className="ml-2 text-xs text-muted-foreground">{p.items.length} hymns</span>
                 {p.visible && <span className="ml-2 rounded-full bg-primary px-2 py-0.5 text-xs text-primary-foreground">Shown to choir</span>}
               </button>
@@ -182,6 +183,12 @@ function Dashboard() {
             </div>
             {open === pi && (
               <div className="space-y-2 border-t border-border p-3">
+                <div className="grid gap-2 pb-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+                  <Input value={p.name} maxLength={50} placeholder="Short name" aria-label="List name"
+                    onChange={(e) => update((l) => { const t = l[pi]; if (t) t.name = e.target.value; return l; })} />
+                  <Input type="date" value={p.date} aria-label="List date"
+                    onChange={(e) => update((l) => { const t = l[pi]; if (t) t.date = e.target.value; return l; })} />
+                </div>
                 {p.items.map((it, ii) => (
                   <div key={ii} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
                     <div className="grid min-w-0 gap-1 sm:grid-cols-2">

@@ -7,7 +7,7 @@ export const BRANCH = "main";
 const PLAYLIST_FILE = "playlists.xml";
 
 export type PlaylistItem = { folder: string; title: string };
-export type Playlist = { name: string; visible: boolean; items: PlaylistItem[] };
+export type Playlist = { name: string; date: string; visible: boolean; items: PlaylistItem[] };
 export type Hymn = {
   folder: string;
   voices: { n: number; m4a: string; mp3?: string }[];
@@ -135,10 +135,11 @@ export async function readPlaylists(): Promise<{ playlists: Playlist[]; sha?: st
   const j = (await res.json()) as { content: string; sha: string };
   const bytes = Uint8Array.from(atob(j.content.replace(/\n/g, "")), (c) => c.charCodeAt(0));
   const doc = parser.parse(new TextDecoder().decode(bytes)) as {
-    playlists?: { playlist?: { "@_name"?: string; "@_visible"?: string | boolean; item?: { "@_folder"?: string; "@_title"?: string }[] }[] };
+    playlists?: { playlist?: { "@_name"?: string; "@_date"?: string; "@_visible"?: string | boolean; item?: { "@_folder"?: string; "@_title"?: string }[] }[] };
   };
   const playlists = (doc.playlists?.playlist ?? []).map((p) => ({
     name: String(p["@_name"] ?? ""),
+    date: String(p["@_date"] ?? ""),
     visible: String(p["@_visible"]) === "true",
     items: (p.item ?? []).map((i) => ({ folder: String(i["@_folder"] ?? ""), title: String(i["@_title"] ?? "") })),
   }));
@@ -155,6 +156,7 @@ export async function writePlaylists(playlists: Playlist[], message: string) {
       playlists: {
         playlist: playlists.map((p) => ({
           "@_name": p.name,
+          "@_date": p.date,
           "@_visible": String(p.visible),
           item: p.items.map((i) => ({ "@_folder": i.folder, "@_title": i.title })),
         })),

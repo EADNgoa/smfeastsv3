@@ -11,6 +11,7 @@ export const getActivePlaylist = createServerFn({ method: "GET" }).handler(async
   if (!active) return null;
   return {
     name: active.name,
+    date: active.date,
     items: active.items.map((i) => {
       const h = hymns.find((x) => x.folder === i.folder);
       return { folder: i.folder, title: i.title || i.folder, voices: (h?.voices ?? []).map((v) => v.n) };
@@ -76,6 +77,7 @@ export const getAdminData = createServerFn({ method: "GET" }).handler(async () =
 
 const playlistSchema = z.object({
   name: z.string().min(1).max(50),
+  date: z.string().max(20),
   visible: z.boolean(),
   items: z.array(z.object({ folder: z.string().min(1).max(200), title: z.string().max(200) })).max(200),
 });
