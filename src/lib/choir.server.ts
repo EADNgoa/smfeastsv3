@@ -36,7 +36,7 @@ export async function hasPassword() {
 // ---------- password hashing ----------
 const toHex = (b: ArrayBuffer | Uint8Array) =>
   [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
-const fromHex = (h: string) => new Uint8Array<ArrayBuffer>((h.match(/../g) ?? []).map((x) => parseInt(x, 16)));
+const fromHex = (h: string) => Uint8Array.from((h.match(/../g) ?? []).map((x) => parseInt(x, 16))) as Uint8Array<ArrayBuffer>;
 async function pbkdf2(password: string, salt: Uint8Array<ArrayBuffer>) {
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
   return toHex(await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: 100000, hash: "SHA-256" }, key, 256));
