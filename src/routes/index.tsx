@@ -10,7 +10,7 @@ export const Route = createFileRoute("/")({
     meta: [
       { title: "Choir Practice — This week's hymns" },
       { name: "description", content: "Practice your voice part for each hymn on this week's choir list." },
-      { property: "og:title", content: "Choir Practice" },
+      { property: "og:title", content: "Stella Maris Feasts Choir" },
       { property: "og:description", content: "Practice your voice part for each hymn on this week's choir list." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -32,7 +32,7 @@ function Index() {
     <main className="min-h-screen bg-background">
       <div className="mx-auto max-w-2xl px-5 py-10">
         <p className="text-xs uppercase tracking-[0.3em] text-primary">Choir practice</p>
-        <h1 className="mt-2 font-display text-5xl text-foreground">{data ? "This week's hymns" : "No list yet"}</h1>
+        <h1 className="mt-2 font-display text-5xl text-foreground">{data ? "Hymn list" : "No list yet"}</h1>
         {data ? (
           <>
             <p className="mt-1 text-sm text-muted-foreground">{data.name}{data.date ? ` · ${new Date(`${data.date}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}` : ""} · tap your voice number</p>
@@ -69,7 +69,7 @@ function Index() {
             </ol>
           </>
         ) : (
-          <p className="mt-4 text-muted-foreground">The director hasn't shared a list yet. Check back soon.</p>
+          <p className="mt-4 text-muted-foreground">The admin hasn't shared a list yet. Check back soon.</p>
         )}
         <Link to="/admin" className="mt-12 inline-block text-xs text-muted-foreground underline">Login</Link>
       </div>
