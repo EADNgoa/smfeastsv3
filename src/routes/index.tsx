@@ -1,23 +1,69 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
+import { getActivePlaylist } from "@/lib/choir.functions";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
+const activeQuery = queryOptions({ queryKey: ["active-playlist"], queryFn: () => getActivePlaylist() });
+
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "Choir Practice — This week's hymns" },
+      { name: "description", content: "Practice your voice part for each hymn on this week's choir list." },
+      { property: "og:title", content: "Choir Practice" },
+      { property: "og:description", content: "Practice your voice part for each hymn on this week's choir list." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  loader: ({ context }) => context.queryClient.ensureQueryData(activeQuery),
   component: Index,
+  errorComponent: ({ error }) => (
+    <main className="mx-auto max-w-xl p-8 text-center">
+      <p className="text-muted-foreground">{error instanceof Error ? error.message : "Could not load the list."}</p>
+    </main>
+  ),
+  notFoundComponent: () => <p className="p-8">Not found</p>,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
 function Index() {
+  const { data } = useSuspenseQuery(activeQuery);
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
+    <main className="min-h-screen bg-background">
+      <div className="mx-auto max-w-2xl px-5 py-10">
+        <p className="text-xs uppercase tracking-[0.3em] text-primary">Choir practice</p>
+        <h1 className="mt-2 font-display text-5xl text-foreground">{data ? "This week's hymns" : "No list yet"}</h1>
+        {data ? (
+          <>
+            <p className="mt-1 text-sm text-muted-foreground">List {data.name} · tap your voice number</p>
+            <ol className="mt-8 divide-y divide-border rounded-xl border border-border bg-card">
+              {data.items.map((item, idx) => (
+                <li key={`${item.folder}-${idx}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-4">
+                  <span className="min-w-0 font-display text-xl text-card-foreground">
+                    <span className="mr-2 text-muted-foreground">{idx + 1}.</span>
+                    {item.title}
+                  </span>
+                  <span className="flex shrink-0 gap-2">
+                    {item.voices.map((n) => (
+                      <Link
+                        key={n}
+                        to="/sing/$folder/$voice"
+                        params={{ folder: item.folder, voice: String(n) }}
+                        aria-label={`${item.title}, voice ${n}`}
+                        className="grid h-10 w-10 place-items-center rounded-full bg-primary font-semibold text-primary-foreground shadow-sm transition hover:opacity-90"
+                      >
+                        {n}
+                      </Link>
+                    ))}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </>
+        ) : (
+          <p className="mt-4 text-muted-foreground">The director hasn't shared a list yet. Check back soon.</p>
+        )}
+        <Link to="/admin" className="mt-12 inline-block text-xs text-muted-foreground underline">Director login</Link>
+      </div>
+    </main>
   );
 }

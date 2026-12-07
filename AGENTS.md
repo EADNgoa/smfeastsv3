@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Choir app
+- GitHub PAT and hashed admin password live in the `app_config` table (service-role only), set from /admin; why: user wanted an in-app config box.
+- Admin auth is an encrypted cookie session (SESSION_SECRET), no Supabase Auth; why: single director, members never log in.
+- Playlists persist as `playlists.xml` in EEAAtech/CNY26 via the GitHub contents API; why: user wants data in the repo.
+- Voice N = the Nth `<part>` in the folder's MusicXML; ScoreView strips other parts and renders with OSMD single horizontal staffline.
