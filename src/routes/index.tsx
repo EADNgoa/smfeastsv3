@@ -8,7 +8,7 @@ const activeQuery = queryOptions({ queryKey: ["active-playlist"], queryFn: () =>
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Choir Practice — This week's hymns" },
+      { title: "Stella Maris Feasts Choir" },
       { name: "description", content: "Practice your voice part for each hymn on this week's choir list." },
       { property: "og:title", content: "Stella Maris Feasts Choir" },
       { property: "og:description", content: "Practice your voice part for each hymn on this week's choir list." },
@@ -31,7 +31,7 @@ function Index() {
   return (
     <main className="min-h-screen bg-background">
       <div className="mx-auto max-w-2xl px-5 py-10">
-        <p className="text-xs uppercase tracking-[0.3em] text-primary">Choir practice</p>
+        <p className="text-xs uppercase tracking-[0.3em] text-primary">Stella Maris Feasts Choir</p>
         <h1 className="mt-2 font-display text-5xl text-foreground">{data ? "Hymn list" : "No list yet"}</h1>
         {data ? (
           <>
