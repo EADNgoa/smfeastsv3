@@ -67,6 +67,7 @@
   --color-play-green: var(--play-green);
   --color-play-blue: var(--play-blue);
   --color-play-foreground: var(--play-foreground);
+  --color-cue-lyrics: var(--cue-lyrics);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -96,6 +97,7 @@
   --play-green: oklch(0.6 0.16 150);
   --play-blue: oklch(0.55 0.17 255);
   --play-foreground: oklch(0.99 0 0);
+  --cue-lyrics: oklch(0.55 0.15 45);
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.984 0.003 247.858);
   --border: oklch(0.88 0.03 75);
@@ -132,6 +134,7 @@
   --muted-foreground: oklch(0.704 0.04 256.788);
   --accent: oklch(0.279 0.041 260.031);
   --accent-foreground: oklch(0.984 0.003 247.858);
+  --cue-lyrics: oklch(0.76 0.13 75);
   --destructive: oklch(0.704 0.191 22.216);
   --destructive-foreground: oklch(0.984 0.003 247.858);
   --border: oklch(1 0 0 / 10%);
@@ -167,3 +170,7 @@
   .portrait-hint { display: none; }
 }
 .score-view svg { max-width: none; }
+.score-view .cue-lyric {
+  fill: var(--cue-lyrics);
+  stroke: var(--cue-lyrics);
+}
