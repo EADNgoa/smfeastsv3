@@ -1,5 +1,5 @@
 import { useSession } from "@tanstack/react-start/server";
-import { XMLBuilder, XMLParser } from "fast-xml-parser";
+import { parsePlaylists, serializePlaylists, type Playlist } from "./playlists";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { BRANCH, REPO, buildHymn, rawUrl, type Hymn } from "./hymn-files";
 
@@ -7,8 +7,7 @@ export { BRANCH, REPO, buildHymn, rawUrl, type Hymn };
 
 const PLAYLIST_FILE = "playlists.xml";
 
-export type PlaylistItem = { folder: string; title: string };
-export type Playlist = { name: string; date: string; visible: boolean; items: PlaylistItem[] };
+export type { Playlist, PlaylistItem } from "./playlists";
 
 // ---------- config store ----------
 async function getConfig(key: string): Promise<string | null> {
@@ -91,29 +90,13 @@ export async function listHymns(): Promise<Hymn[]> {
   return folders.sort((a, b) => a.localeCompare(b)).map((folder) => buildHymn(folder, files.get(folder) ?? []));
 }
 
-const parser = new XMLParser({
-  ignoreAttributes: false,
-  attributeNamePrefix: "@_",
-  allowBooleanAttributes: true,
-  isArray: (n) => n === "playlist" || n === "item",
-});
-const builder = new XMLBuilder({ ignoreAttributes: false, attributeNamePrefix: "@_", format: true, suppressEmptyNode: true, suppressBooleanAttributes: false });
-
 export async function readPlaylists(): Promise<{ playlists: Playlist[]; sha?: string }> {
   const res = await gh(`repos/${REPO}/contents/${PLAYLIST_FILE}?ref=${BRANCH}`);
   if (res.status === 404) return { playlists: [] };
   if (!res.ok) throw new Error(`Could not read playlists from GitHub (${res.status})`);
   const j = (await res.json()) as { content: string; sha: string };
   const bytes = Uint8Array.from(atob(j.content.replace(/\n/g, "")), (c) => c.charCodeAt(0));
-  const doc = parser.parse(new TextDecoder().decode(bytes)) as {
-    playlists?: { playlist?: { "@_name"?: string; "@_date"?: string; "@_visible"?: string | boolean; item?: { "@_folder"?: string; "@_title"?: string }[] }[] };
-  };
-  const playlists = (doc.playlists?.playlist ?? []).map((p) => ({
-    name: String(p["@_name"] ?? ""),
-    date: String(p["@_date"] ?? ""),
-    visible: String(p["@_visible"]) === "true",
-    items: (p.item ?? []).map((i) => ({ folder: String(i["@_folder"] ?? ""), title: String(i["@_title"] ?? "") })),
-  }));
+  const playlists = parsePlaylists(new TextDecoder().decode(bytes));
   return { playlists, sha: j.sha };
 }
 
@@ -121,18 +104,7 @@ export async function writePlaylists(playlists: Playlist[], message: string) {
   const pat = await getPat();
   if (!pat) throw new Error("Add your GitHub token in Settings first");
   const { sha } = await readPlaylists();
-  const xml =
-    '<?xml version="1.0" encoding="UTF-8"?>\n' +
-    builder.build({
-      playlists: {
-        playlist: playlists.map((p) => ({
-          "@_name": p.name,
-          "@_date": p.date,
-          "@_visible": String(p.visible),
-          item: p.items.map((i) => ({ "@_folder": i.folder, "@_title": i.title })),
-        })),
-      },
-    });
+  const xml = serializePlaylists(playlists);
   const bytes = new TextEncoder().encode(xml);
   let bin = "";
   bytes.forEach((b) => (bin += String.fromCharCode(b)));

@@ -36,3 +36,5 @@ use the editor.
 - Voice N = the Nth `<part>` in the folder's MusicXML; ScoreView strips other parts and renders with OSMD single horizontal staffline.
 - File-name rules that decide which file in a hymn folder is a voice track, the MusicXML or the sheet PDF live in `src/lib/hymn-files.ts`, which must stay free of server/auth imports so they can be unit tested; `choir.server.ts` re-exports them.
 - PDFs from the repo are shown by fetching them to a Blob and rendering with pdf.js, never in an iframe: raw.githubusercontent.com sends `X-Frame-Options: deny`.
+
+- Playlist types, validation, named-voice mapping helpers, and XML serialization live in the client-safe `src/lib/playlists.ts`; use stable voice IDs so renaming a group never changes its hymn assignments.

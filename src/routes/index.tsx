@@ -36,6 +36,44 @@ function Index() {
         {data ? (
           <>
             <p className="mt-1 text-sm text-muted-foreground">{data.name}{data.date ? ` · ${new Date(`${data.date}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}` : ""} · tap your voice number</p>
+            {data.voices.length > 0 ? (
+              <div className="mt-8 overflow-x-auto rounded-xl border border-border bg-card">
+                <table className="w-full border-collapse text-left">
+                  <caption className="sr-only">Hymns and choir voice assignments</caption>
+                  <thead>
+                    <tr className="border-b border-border bg-secondary text-xs text-muted-foreground">
+                      <th scope="col" className="min-w-36 px-4 py-3 font-medium">Hymn</th>
+                      {data.voices.map((voice) => <th key={voice.id} scope="col" className="w-12 min-w-12 px-1 py-3 text-center font-semibold text-primary">{voice.name}</th>)}
+                      {data.items.some((item) => item.sheet) && <th scope="col" className="w-16 min-w-16 px-2 py-3 text-center font-medium">Sheet</th>}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.items.map((item, idx) => (
+                      <tr key={`${item.folder}-${idx}`} className="border-b border-border last:border-b-0">
+                        <th scope="row" className="px-4 py-4 font-display text-xl font-normal text-card-foreground">
+                          <span className="mr-2 text-muted-foreground">{idx + 1}.</span>{item.title}
+                        </th>
+                        {item.mappedVoices.map((v) => (
+                          <td key={v.id} className="px-1 py-4 text-center">
+                            {v.number !== null ? (
+                              <Link to="/sing/$folder/$voice" params={{ folder: item.folder, voice: String(v.number) }}
+                                aria-label={`${item.title}, ${v.name}, voice ${v.number}`}
+                                className="mx-auto grid h-10 w-10 place-items-center rounded-full bg-primary font-semibold text-primary-foreground shadow-sm transition hover:opacity-90">
+                                {v.number}
+                              </Link>
+                            ) : <span className="text-muted-foreground" aria-label={`${item.title}, ${v.name}, not assigned`}>—</span>}
+                          </td>
+                        ))}
+                        {data.items.some((hymn) => hymn.sheet) && <td className="px-2 py-4 text-center">
+                          {item.sheet && <SheetPdf url={item.sheet} title={item.title} label="Sheet"
+                            className="mx-auto grid h-10 place-items-center rounded-full border border-border px-2 text-xs font-medium text-muted-foreground transition hover:bg-accent" />}
+                        </td>}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
             <ol className="mt-8 divide-y divide-border rounded-xl border border-border bg-card">
               {data.items.map((item, idx) => (
                 <li key={`${item.folder}-${idx}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-4">
@@ -67,6 +105,7 @@ function Index() {
                 </li>
               ))}
             </ol>
+            )}
           </>
         ) : (
           <p className="mt-4 text-muted-foreground">The admin hasn't shared a list yet. Check back soon.</p>

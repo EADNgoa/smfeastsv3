@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { mappedVoices, playlistSchema } from "./playlists";
 import {
   adminSession, buildHymn, checkPassword, getPat, hasPassword, isAdmin, listHymns,
   readPlaylists, requireAdmin, setConfig, setPassword, writePlaylists, type Playlist,
@@ -12,12 +13,14 @@ export const getActivePlaylist = createServerFn({ method: "GET" }).handler(async
   return {
     name: active.name,
     date: active.date,
+    voices: active.voices,
     items: active.items.map((i) => {
       const h = hymns.find((x) => x.folder === i.folder);
       return {
         folder: i.folder,
         title: i.title || i.folder,
         voices: (h?.voices ?? []).map((v) => v.n),
+        mappedVoices: mappedVoices(active.voices, i),
         sheet: h?.sheet,
       };
     }),
@@ -78,13 +81,6 @@ export const getAdminData = createServerFn({ method: "GET" }).handler(async () =
   await requireAdmin();
   const [{ playlists }, hymns, pat] = await Promise.all([readPlaylists(), listHymns(), getPat()]);
   return { playlists, folders: hymns.map((h) => h.folder), patSet: pat !== null };
-});
-
-const playlistSchema = z.object({
-  name: z.string().min(1).max(50),
-  date: z.string().max(20),
-  visible: z.boolean(),
-  items: z.array(z.object({ folder: z.string().min(1).max(200), title: z.string().max(200) })).max(200),
 });
 
 export const savePlaylists = createServerFn({ method: "POST" })

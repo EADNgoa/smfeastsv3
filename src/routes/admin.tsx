@@ -10,8 +10,7 @@ import {
   firstSetup, getAdminData, getAdminState, login, logout, savePlaylists, saveSettings,
 } from "@/lib/choir.functions";
 
-type Item = { folder: string; title: string };
-type Playlist = { name: string; date: string; visible: boolean; items: Item[] };
+import { playlistSchema, removeNamedVoice, type Playlist, type NamedVoice } from "@/lib/playlists";
 
 const stateQuery = queryOptions({ queryKey: ["admin-state"], queryFn: () => getAdminState() });
 
@@ -137,6 +136,7 @@ function Dashboard() {
 
   const update = (fn: (l: Playlist[]) => Playlist[]) => { setLists((l) => fn(structuredClone(l))); setDirty(true); };
   const folders = data?.folders ?? [];
+  const voicesValid = lists.every((p) => playlistSchema.safeParse({ ...p, name: p.name.trim() || "Untitled" }).success);
 
   return (
     <div className="mt-4 space-y-6">
@@ -152,17 +152,17 @@ function Dashboard() {
       {error && <p className="text-destructive">{error.message}</p>}
 
       <div className="flex flex-wrap gap-2">
-        <Button onClick={() => { update((l) => [{ name: "New list", date: today(), visible: false, items: [] }, ...l]); setOpen(0); }}>
+        <Button onClick={() => { update((l) => [{ name: "New list", date: today(), visible: false, voices: [], items: [] }, ...l]); setOpen(0); }}>
           <Plus className="h-4 w-4" />New list
         </Button>
-        <Button variant="secondary" disabled={!dirty || save.isPending} onClick={() => save.mutate({ data: { playlists: lists.map((x) => ({ ...x, name: x.name.trim() || "Untitled" })), message: "Update choir playlists" } })}>
+        <Button variant="secondary" disabled={!dirty || save.isPending || !voicesValid} onClick={() => save.mutate({ data: { playlists: lists.map((x) => ({ ...x, name: x.name.trim() || "Untitled" })), message: "Update choir playlists" } })}>
           <Save className="h-4 w-4" />{save.isPending ? "Saving…" : dirty ? "Save changes" : "Saved"}
         </Button>
       </div>
 
       <ul className="space-y-3">
         {lists.map((p, pi) => (
-          <li key={`${p.name}-${pi}`} className="rounded-xl border border-border bg-card">
+          <li key={pi} className="rounded-xl border border-border bg-card">
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 p-3">
               <button type="button" className="min-w-0 text-left" onClick={() => setOpen(open === pi ? null : pi)}>
                 <span className="font-display text-xl">{p.name}</span>
@@ -189,13 +189,29 @@ function Dashboard() {
                   <Input type="date" value={p.date} aria-label="List date"
                     onChange={(e) => update((l) => { const t = l[pi]; if (t) t.date = e.target.value; return l; })} />
                 </div>
+                <section className="space-y-3 rounded-lg border border-border bg-background p-3" aria-label="Named voices">
+                  <h2 className="text-sm font-semibold">Named voices</h2>
+                  <p className="text-xs text-muted-foreground">Add choir groups (up to 3 characters each). Their order here is the column order in Choir View.</p>
+                  <div className="flex flex-wrap gap-3">
+                    {p.voices.map((v, vi) => (
+                      <div key={v.id} className="flex items-center gap-1">
+                        <Input value={v.name} maxLength={3} aria-label={`Voice name ${vi + 1}`} className="w-20"
+                          onChange={(e) => update((l) => { const voice = l[pi]?.voices[vi]; if (voice) voice.name = e.target.value; return l; })} />
+                        <Button size="icon" variant="ghost" aria-label={`Remove voice ${v.name}`}
+                          onClick={() => update((l) => l.map((x, i) => i === pi ? removeNamedVoice(x, v.id) : x))}><Trash2 className="h-4 w-4" /></Button>
+                      </div>
+                    ))}
+                  </div>
+                  <AddVoice voices={p.voices} onAdd={(name) => update((l) => { l[pi]?.voices.push({ id: crypto.randomUUID(), name }); return l; })} />
+                </section>
                 {p.items.map((it, ii) => (
-                  <div key={ii} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+                  <div key={ii} className="space-y-2 rounded-lg border border-border p-2">
+                  <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
                     <div className="grid min-w-0 gap-1 sm:grid-cols-2">
                       <Input value={it.title} placeholder="Name the choir sees" aria-label="Friendly name"
                         onChange={(e) => update((l) => { const t = l[pi]?.items[ii]; if (t) t.title = e.target.value; return l; })} />
                       <select className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={it.folder} aria-label="Hymn folder"
-                        onChange={(e) => update((l) => { const t = l[pi]?.items[ii]; if (t) t.folder = e.target.value; return l; })}>
+                        onChange={(e) => update((l) => { const t = l[pi]?.items[ii]; if (t) { t.folder = e.target.value; t.mapping = {}; } return l; })}>
                         {folders.map((f) => <option key={f} value={f}>{f}</option>)}
                       </select>
                     </div>
@@ -208,13 +224,29 @@ function Dashboard() {
                         onClick={() => update((l) => { l[pi]?.items.splice(ii, 1); return l; })}><Trash2 className="h-4 w-4" /></Button>
                     </span>
                   </div>
+                  {p.voices.length > 0 && <div className="flex flex-wrap gap-3">
+                    {p.voices.map((v) => (
+                      <label key={v.id} className="flex items-center gap-2 text-xs font-medium">
+                        {v.name || "—"}
+                        <select className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+                          aria-label={`${v.name} voice number for hymn ${ii + 1}`} value={it.mapping[v.id] ?? ""}
+                          onChange={(e) => update((l) => { const item = l[pi]?.items[ii]; if (item) { if (e.target.value) item.mapping[v.id] = Number(e.target.value); else delete item.mapping[v.id]; } return l; })}>
+                          <option value="">Not assigned</option>
+                          {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => <option key={n} value={n}>{n}</option>)}
+                        </select>
+                      </label>
+                    ))}
+                  </div>}
+                  </div>
                 ))}
-                <AddHymn folders={folders} onAdd={(folder) => update((l) => { l[pi]?.items.push({ folder, title: folder }); return l; })} />
+                {p.voices.length > 0 && <p className="text-xs text-muted-foreground">Choose the MusicXML part number for each group. Groups may share a number. Unassigned groups show a dash.</p>}
+                <AddHymn folders={folders} onAdd={(folder) => update((l) => { l[pi]?.items.push({ folder, title: folder, mapping: {} }); return l; })} />
               </div>
             )}
           </li>
         ))}
       </ul>
+      {!voicesValid && <p className="text-sm text-destructive">Voice names must be unique and contain 1–3 characters.</p>}
       {dirty && <p className="text-sm text-muted-foreground">You have unsaved changes — press "Save changes" to store them in GitHub.</p>}
     </div>
   );
@@ -229,6 +261,19 @@ function AddHymn({ folders, onAdd }: { folders: string[]; onAdd: (f: string) => 
         {folders.map((x) => <option key={x} value={x}>{x}</option>)}
       </select>
       <Button size="sm" disabled={!f} onClick={() => { onAdd(f); setF(""); }}><Plus className="h-4 w-4" />Add</Button>
+    </div>
+  );
+}
+
+function AddVoice({ voices, onAdd }: { voices: NamedVoice[]; onAdd: (name: string) => void }) {
+  const [name, setName] = useState("");
+  const trimmed = name.trim();
+  const duplicate = voices.some((v) => v.name.trim().toLowerCase() === trimmed.toLowerCase());
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Input aria-label="New voice name" placeholder="SUP" maxLength={3} value={name} className="w-24" onChange={(e) => setName(e.target.value)} />
+      <Button size="sm" variant="outline" disabled={!trimmed || duplicate} onClick={() => { onAdd(trimmed); setName(""); }}><Plus className="h-4 w-4" />Add voice</Button>
+      {duplicate && trimmed && <span className="text-xs text-destructive">That voice name is already in this list.</span>}
     </div>
   );
 }
